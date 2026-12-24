@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Sets or resets the studio login. Forgotten passwords can't be recovered, only replaced.
-//   npm run setup-studio -- --vercel   sends the new login to the linked Vercel project
-//   npm run setup-studio               prints the values to paste into Vercel yourself
-// Nothing is written to disk, and nothing is sent until your authenticator code has been checked.
+// Makes or resets the studio login. Forgotten passwords can't be recovered, only replaced.
+//   npm run setup-studio               gives you one value to paste into Vercel
+//   npm run setup-studio -- --vercel   sends it to the linked Vercel project for you
+// Nothing is written to disk, and nothing is made until your authenticator code has been checked.
 import { spawnSync } from "node:child_process";
-import { createHmac, randomBytes, scrypt } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt } from "node:crypto";
 import { createInterface } from "node:readline";
 import { promisify } from "node:util";
+import qrcode from "qrcode-terminal";
 
 const toVercel = process.argv.includes("--vercel");
 const SITE = "www.dhaneshshetty.in";
@@ -37,73 +38,62 @@ const totp = (key, step) => {
 if (toVercel) {
   console.log("Checking that this folder can reach your Vercel project…");
   if (vercel(["env", "ls", "production"], { stdio: ["ignore", "ignore", "ignore"], timeout: 60_000 }).status !== 0)
-    stop("Can't reach the project. Run `npx vercel login`, then `npx vercel link`, and try again. Nothing was changed.");
+    stop("This Vercel account can't open the project. Run this without --vercel to paste the login yourself. Nothing was changed.");
 }
 
 const password = await ask("\nChoose a studio password (12+ characters, typing stays hidden): ", true);
 if (!password || password.length < 12) stop("Use at least 12 characters. Nothing was changed.");
 if ((await ask("Type it again: ", true)) !== password) stop("The two passwords don't match. Nothing was changed.");
 
-const choice = (await ask("\nSecond step at sign-in:\n  1  a code from an authenticator app on your phone (recommended)\n  2  a long secret key you keep in a password manager\nType 1 or 2: ")).trim();
-if (choice !== "1" && choice !== "2") stop("Type 1 or 2. Nothing was changed.");
 
-const vars = { SESSION_SECRET: randomBytes(48).toString("base64url") };
-let unused;
-if (choice === "1") {
-  const raw = randomBytes(20), key = b32(raw);
-  vars.ADMIN_TOTP_SECRET = key;
-  unused = "ADMIN_SECRET_KEY";
-  console.log(`
-In your authenticator app: +  →  Enter a setup key
-  Account:  Dhanesh Studio
-  Key:      ${key.match(/.{1,4}/g).join(" ")}
-  Type:     Time based
-
-Save this key in your password manager too. It brings the codes back if you lose your phone.
-`);
-  for (let left = 3; ; left--) {
-    const code = (await ask("Type the 6-digit code the app shows now: ")).replace(/\s/g, "");
-    const now = Math.floor(Date.now() / 30000);
-    if ([-1, 0, 1].some((d) => totp(raw, now + d) === code)) break;
-    if (left <= 1) stop("The codes still don't match. Check that your phone's clock is automatic. Nothing was changed.");
-    console.log("That code doesn't match. Check the key and try the next one.");
+const key = randomBytes(20), secret = b32(key);
+// the date tells this entry apart from older ones in the app
+const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const uri = `otpauth://totp/${encodeURIComponent(`Dhanesh Studio:${day}`)}?secret=${secret}&issuer=${encodeURIComponent("Dhanesh Studio")}`;
+console.log("\nIn Google Authenticator tap +, then Scan a QR code:\n");
+qrcode.generate(uri, { small: true }, (qr) => console.log(qr.split("\n").map((l) => (l ? `  \x1b[97;40m${l}\x1b[0m` : l)).join("\n")));
+console.log(`It appears in the app as "Dhanesh Studio (${day})". Delete any older Dhanesh Studio entry.\n`);
+for (let left = 4; ; ) {
+  const code = (await ask("Type the 6-digit code the app shows (or k if you can't scan): ")).trim();
+  if (/^k$/i.test(code)) {
+    console.log(`\nTap +, then Enter a setup key. Choose Time based and type this key:\n\n  ${secret.match(/.{1,4}/g).join(" ")}\n`);
+    continue;
   }
-  console.log("✓ The code matches");
-} else {
-  vars.ADMIN_SECRET_KEY = randomBytes(24).toString("base64url");
-  unused = "ADMIN_TOTP_SECRET";
-  console.log(`\nSave this secret key in your password manager now:\n\n  ${vars.ADMIN_SECRET_KEY}\n`);
-  if ((await ask("Paste it back to confirm you saved it: ")).trim() !== vars.ADMIN_SECRET_KEY) stop("That isn't the same key. Nothing was changed.");
+  const now = Math.floor(Date.now() / 30000);
+  if ([-1, 0, 1].some((d) => totp(key, now + d) === code.replace(/\D/g, ""))) break;
+  if (--left <= 0) stop("The codes still don't match. Check that your phone's clock is set automatically. Nothing was changed.");
+  console.log("That code doesn't match. Wait for the next one and try again.");
 }
+console.log("✓ The code matches");
 
+// one value: salt 16, password hash 64, session key 32, authenticator key 20, checksum 4 (read by lib/auth.ts)
 const salt = randomBytes(16);
-const hash = await promisify(scrypt)(password.normalize("NFKC"), salt, 64);
-vars.ADMIN_PASSWORD_HASH = `scrypt:${salt.toString("hex")}:${hash.toString("hex")}`;
+const body = Buffer.concat([salt, await promisify(scrypt)(password.normalize("NFKC"), salt, 64), randomBytes(32), key]);
+const value = `studio1.${Buffer.concat([body, createHash("sha256").update(body).digest().subarray(0, 4)]).toString("base64url")}`;
 
 if (!toVercel) {
-  console.log("\nIn Vercel → Project → Settings → Environment Variables (Production), set:\n");
-  for (const [name, value] of Object.entries(vars)) console.log(`${name}=${value}`);
-  console.log(`\nThen delete ${unused} if it is there, or the studio will keep asking for it, and redeploy.\n`);
+  console.log(`
+Your new login is ready. Copy this whole line (triple-click selects it):
+
+${value}
+
+Then in Vercel → your project → Settings → Environment Variables:
+  1. Add Environment Variable (or edit it if it is already there)
+       Name:         STUDIO_LOGIN
+       Value:        the line above
+       Environment:  Production
+  2. Deployments → ⋯ on the newest Production one → Redeploy
+  3. When it says Ready, sign in at https://${SITE}/studio
+
+Treat that line like a password: don't share or screenshot it. Clear this terminal afterwards.
+`);
   process.exit(0);
 }
 
 console.log("\nSending the new login to Vercel…");
-for (const [name, value] of Object.entries(vars)) {
-  const r = vercel(["env", "add", name, "--environment", "production", "--sensitive", "--force"], { input: value, stdio: ["pipe", "ignore", "inherit"] });
-  if (r.status !== 0) stop(`Could not save ${name}. The live site keeps its old login until a redeploy. Run this again.`);
-  console.log(`✓ ${name}`);
-}
-// an old second step left behind would still be asked for at sign-in
-const listed = () => {
-  const r = vercel(["env", "ls", "production"]);
-  if (r.status !== 0) stop(`Could not check for an old ${unused}. Look in Vercel → Settings → Environment Variables and delete it there.`);
-  return `${r.stdout}${r.stderr}`.includes(unused);
-};
-if (listed()) {
-  vercel(["env", "rm", unused, "--environment", "production", "--confirm-name", unused], { stdio: ["ignore", "ignore", "inherit"] });
-  if (listed()) stop(`Delete ${unused} in Vercel → Settings → Environment Variables, then redeploy. Until then the studio would still ask for it.`);
-  console.log(`✓ old ${unused} removed`);
-}
+if (vercel(["env", "add", "STUDIO_LOGIN", "--environment", "production", "--sensitive", "--force"], { input: value, stdio: ["pipe", "ignore", "inherit"] }).status !== 0)
+  stop("Could not save it. The live site keeps its old login. Run this again.");
+console.log("✓ Saved");
 
 if (/^y/i.test(await ask(`\nRedeploy ${SITE} now so the new login works? (y/n): `))) {
   if (vercel(["redeploy", SITE], { stdio: "inherit" }).status !== 0) stop("The redeploy didn't finish. In Vercel → Deployments, open the latest one → ⋯ → Redeploy.");

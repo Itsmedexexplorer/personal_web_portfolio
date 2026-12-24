@@ -33,33 +33,27 @@ An image uploaded to a project in the studio shows in the case study and the pro
 ### Set it up once
 
 1. **Storage.** In the Vercel dashboard sidebar: *Storage → Create → Blob*, choose **Public** access, then on the store’s *Projects* tab click *Connect to Project*. That adds `BLOB_READ_WRITE_TOKEN` and `BLOB_STORE_ID`.
-2. **Login.** Link the folder to the Vercel project once, then create the login:
+2. **Login.** In a terminal, in the project folder:
 
    ```bash
-   npx vercel login
-   npx vercel link
-   npm run setup-studio -- --vercel
+   npm install
+   npm run setup-studio
    ```
 
-   It asks for a password and a second step (authenticator app or secret key), checks that your code works, saves everything to Vercel and offers to redeploy.
-3. Open `/studio` and sign in.
+   Choose a password, scan the QR code with Google Authenticator (or any authenticator app) and type the code it shows. You get one value. In Vercel, open *Settings → Environment Variables*, add it as `STUDIO_LOGIN` for **Production**, then redeploy.
+3. Open `/studio` and sign in. You stay signed in on that browser for 30 days.
+
+If the Vercel CLI is signed in to the account that owns the project, `npm run setup-studio -- --vercel` does the pasting and redeploying for you.
 
 ### Forgot the login?
 
-It can't be recovered, only replaced. Run `npm run setup-studio -- --vercel` again. The old password, codes and sessions stop working after the redeploy, and your published content is untouched.
+It can't be recovered, only replaced. Run `npm run setup-studio` again and edit `STUDIO_LOGIN` with the new value. The old password, codes and sessions stop working after the redeploy, and your published content is untouched.
 
-To set the values by hand, run `npm run setup-studio` without `--vercel` and paste what it prints into *Settings → Environment Variables*:
+`STUDIO_LOGIN` holds the password's scrypt hash, the session signing key, the authenticator key and a checksum, so treat it like a password. A value that was cut off while pasting makes the studio say it isn't set up. The older `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `ADMIN_TOTP_SECRET` and `ADMIN_SECRET_KEY` still work when `STUDIO_LOGIN` is not set, and are ignored when it is.
 
-| Variable | What |
-| --- | --- |
-| `ADMIN_PASSWORD_HASH` | scrypt hash; the password itself is never stored |
-| `SESSION_SECRET` | signs the session cookie; change it to sign out everywhere |
-| `ADMIN_TOTP_SECRET` | second step: authenticator app |
-| `ADMIN_SECRET_KEY` | second step: a long key typed at sign-in |
+Refused sign-ins are logged on the server with which part was wrong, never the values: look for `sign-in refused` in Vercel → Logs.
 
-At least one second step is required, and the studio asks for every one that is set. Delete the one you don't use.
-
-Security: scrypt password hashing, constant-time comparisons, a required second step, 5 failed attempts per 15 minutes per IP, an 8-hour httpOnly `SameSite=Strict` session, every server action re-checks the session, all saved links are sanitised to http(s)/mailto, and uploads are limited to images, video and PDF up to 25 MB.
+Security: scrypt password hashing, constant-time comparisons, a required second step, 5 failed attempts per 15 minutes per IP, a 30-day httpOnly `SameSite=Strict` session, every server action re-checks the session, all saved links are sanitised to http(s)/mailto, and uploads are limited to images, video and PDF up to 25 MB.
 
 ## Where things live
 

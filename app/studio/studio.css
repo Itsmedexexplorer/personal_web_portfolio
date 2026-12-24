@@ -68,3 +68,5 @@ body:has(.studio), body:has(.studio-login) { background: #0b0e16; color: #e8ecf4
 /* undo the site's section rhythm and ink colour inside the studio */
 .studio, .studio-login { color: #e8ecf4; --ink: #e8ecf4; }
 .studio section { padding: 0; }
+.s-code { font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+.s-code::placeholder { color: inherit; opacity: .28; }

@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies, headers } from "next/headers";
 
@@ -7,21 +7,33 @@ import { cookies, headers } from "next/headers";
 // code, a secret key, or both), then a signed, httpOnly session cookie. Nothing secret is ever stored in plain text or sent to the browser.
 //
 // Env:
-//   ADMIN_PASSWORD_HASH  scrypt:<saltHex>:<hashHex>   (generate with `npm run setup-studio`)
-//   ADMIN_SECRET_KEY     second step: a long random string typed at login
-//   SESSION_SECRET       32+ random bytes; rotating it signs everyone out
-//   ADMIN_TOTP_SECRET    second step: base32 secret for an authenticator app
+//   STUDIO_LOGIN   the whole login in one value, made by `npm run setup-studio`. When set, it
+//                  replaces the four older variables below.
+//   ADMIN_PASSWORD_HASH, SESSION_SECRET, ADMIN_TOTP_SECRET, ADMIN_SECRET_KEY
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const COOKIE = "studio_session";
-const MAX_AGE = 60 * 60 * 8; // 8 hours
+const MAX_AGE = 60 * 60 * 24 * 30; // 30 days on this browser, or until you sign out
 
-type Var = "ADMIN_PASSWORD_HASH" | "ADMIN_SECRET_KEY" | "ADMIN_TOTP_SECRET" | "SESSION_SECRET";
+type Var = "STUDIO_LOGIN" | "ADMIN_PASSWORD_HASH" | "ADMIN_SECRET_KEY" | "ADMIN_TOTP_SECRET" | "SESSION_SECRET";
 /** Values are often pasted by hand, so drop line breaks, quotes and a copied "NAME=" prefix. */
-const env = (name: Var) => {
+const raw = (name: Var) => {
   let v = (process.env[name] ?? "").replace(/\s+/g, "").replace(/^["']+|["']+$/g, "");
   if (v.startsWith(`${name}=`)) v = v.slice(name.length + 1).replace(/^["']+/, "");
   return v;
+};
+
+/** STUDIO_LOGIN is "studio1." + base64url(salt 16, hash 64, session 32, authenticator key 20, checksum 4). */
+function unpack(value: string): Partial<Record<Var, string>> {
+  const b = Buffer.from(value.replace(/^studio1\./, ""), "base64url"), body = b.subarray(0, 132);
+  // a cut-off or altered paste fails the checksum, and the studio says it isn't set up
+  if (b.length !== 136 || !createHash("sha256").update(body).digest().subarray(0, 4).equals(b.subarray(132))) return {};
+  const hex = (from: number, to: number) => body.subarray(from, to).toString("hex");
+  return { ADMIN_PASSWORD_HASH: `scrypt:${hex(0, 16)}:${hex(16, 80)}`, SESSION_SECRET: hex(80, 112), ADMIN_TOTP_SECRET: toBase32(body.subarray(112)) };
+}
+const env = (name: Exclude<Var, "STUDIO_LOGIN">) => {
+  const one = raw("STUDIO_LOGIN");
+  return one ? unpack(one)[name] ?? "" : raw(name);
 };
 
 export const secretRequired = () => Boolean(env("ADMIN_SECRET_KEY"));
@@ -51,8 +63,12 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
 }
 
 // --- TOTP (RFC 6238, SHA-1, 6 digits, 30 s) ---
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function toBase32(b: Buffer): string {
+  const bits = [...b].map((x) => x.toString(2).padStart(8, "0")).join("");
+  return (bits.match(/.{5}/g) ?? []).map((x) => alphabet[parseInt(x, 2)]).join("");
+}
 function base32(s: string): Buffer {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = "";
   for (const c of s.replace(/[\s=-]/g, "").toUpperCase()) {
     const v = alphabet.indexOf(c);
@@ -72,7 +88,7 @@ function totpAt(key: Buffer, step: number): string {
 }
 function verifyTotp(code: string, secret: string): boolean {
   const key = base32(secret), step = Math.floor(Date.now() / 30000);
-  return [-1, 0, 1].some((d) => sameText(totpAt(key, step + d), code.replace(/\s/g, "")));
+  return [-1, 0, 1].some((d) => sameText(totpAt(key, step + d), code.replace(/\D/g, "")));
 }
 
 // --- rate limiting (per server instance) ---
