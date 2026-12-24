@@ -161,6 +161,7 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
             <Text label="Name" value={c.profile.name} onChange={(v) => setProfile("name", v)} />
             <Text label="Location" value={c.profile.location} onChange={(v) => setProfile("location", v)} />
             <Area wide label="Intro" value={c.profile.intro} onChange={(v) => setProfile("intro", v)} />
+            <Area wide label="Big sentence that lights up on scroll (empty = hidden)" value={c.profile.statement} onChange={(v) => setProfile("statement", v)} />
             <Text label="Rolling words (comma separated)" value={c.profile.verbs.join(", ")} onChange={(v) => setProfile("verbs", v.split(",").map((s) => s.trim()).filter(Boolean))} />
             <Text label="Focus line (comma separated)" value={c.profile.focus.join(", ")} onChange={(v) => setProfile("focus", v.split(",").map((s) => s.trim()).filter(Boolean))} />
             <Text label="Currently building" value={c.profile.building} onChange={(v) => setProfile("building", v)} hint="Leave empty to show your latest GitHub push" />

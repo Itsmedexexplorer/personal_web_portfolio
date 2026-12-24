@@ -6,11 +6,11 @@ My portfolio, live at **[www.dhaneshshetty.in](https://www.dhaneshshetty.in)**. 
 
 | Work | Thinking |
 | --- | --- |
-| ![The ShilpSetu project card with its real marketplace screen beside it](docs/work.webp) | ![The How I decide section](docs/thinking.webp) |
+| ![The NIDAR AirMouse project card beside its particle form](docs/work.webp) | ![The How I decide section](docs/thinking.webp) |
 
 - **Next.js 16** (App Router, server components, ISR) · **Three.js** for the sky and particles · **Lenis** smooth scroll
 - **Live GitHub heatmap** and "currently building" pill, refreshed from GitHub every hour
-- **How I decide**: the principles behind the projects, each linked to the one that shows it
+- **How I decide**: one sentence that lights up as you scroll, then the principles behind the projects, each beside the 3D form of the project that shows it
 - **Studio** at `/studio`: edit projects, principles, log, skills, recognition and resume from the browser. Publishing updates the live site in about a second, no redeploy.
 
 ## Run it
@@ -28,7 +28,7 @@ Content is one JSON document. The studio writes each published version to Vercel
 
 ### Project screenshots
 
-An image uploaded to a project in the studio shows in the flight, the case study and the project page. Projects without one use the bundled screenshots in `public/work/`, listed in `lib/content/covers.ts`.
+An image uploaded to a project in the studio shows in the case study and the project page. Projects without one use the bundled screenshots in `public/work/`, listed in `lib/content/covers.ts`.
 
 ### Set it up once
 
@@ -74,7 +74,7 @@ Security: scrypt password hashing, constant-time comparisons, a required second 
 
 ## Every device
 
-Checked at 320, 390, 768, 1280 and 1920 px wide, and on phones held sideways. Phones show the project screen and the problem it solves on each card; the full story is one tap away.
+Checked at 320, 390, 768, 1280 and 1920 px wide, and on phones held sideways. Phones show the 3D form above each card with the problem it solves; the full story is one tap away.
 
 ## Performance notes
 

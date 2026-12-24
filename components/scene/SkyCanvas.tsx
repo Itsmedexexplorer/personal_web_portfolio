@@ -135,15 +135,18 @@ export default function SkyCanvas() {
         sky.uniforms.uA.value = sa;
         sky.uniforms.uMouse.value.copy(sm);
 
-        const want: Shape = scene.mode === "work" ? scene.shapes[Math.round(scene.progress)] ?? "globe" : "globe";
+        const want: Shape = scene.mode === "work" ? scene.shapes[Math.round(scene.progress)] ?? "globe"
+          : scene.mode === "think" ? scene.focus : scene.mode === "end" ? "plane" : "globe";
         if (want !== current) { current = want; target = shapeOf(want); turb = 1; }
         // keep the form (ring included) inside the frame on any desktop aspect ratio
         const halfW = 3.15 * camera.aspect, fit = Math.min(1, Math.max(0.7, (halfW - 0.6) / 4.4));
         const side = Math.max(1.2, Math.min(2.6, halfW - 2.95 * fit));
         const place = scene.mode === "work"
           ? mobile ? [0, 1.25, 0.6] : [side, 0.1, fit]
+          : scene.mode === "think" && !mobile ? [-halfW * 0.48, -1.2, 0.68]
+          : scene.mode === "end" && !mobile ? [halfW * 0.76, 1.3, 0.56 * fit]
           : mobile ? [0, 1.55, 0.62] : [side, 0.35, fit];
-        const wantAlpha = { hero: 1, activity: mobile ? 0.1 : 0.2, work: 1, after: mobile ? 0.07 : 0.22 }[scene.mode];
+        const wantAlpha = { hero: 1, activity: mobile ? 0.1 : 0.2, work: 1, think: mobile ? 0.07 : 0.9, after: mobile ? 0.07 : 0.22, end: mobile ? 0.14 : 0.9 }[scene.mode];
         form.position.x += (place[0] - form.position.x) * ease(0.06);
         form.position.y += (place[1] - form.position.y) * ease(0.06);
         form.scale.setScalar(form.scale.x + (place[2] - form.scale.x) * ease(0.06));
@@ -164,7 +167,9 @@ export default function SkyCanvas() {
         }
         posAttr.needsUpdate = true;
 
-        form.rotation.y = t * 0.12 + sm.x * 0.5;
+        // the paper plane keeps its side to the reader; everything else turns slowly
+        const turn = current === "plane" ? Math.sin(t * 0.5) * 0.25 : t * 0.12;
+        form.rotation.y = turn + sm.x * 0.5;
         form.rotation.x = sm.y * 0.3;
         camera.position.x = sm.x * 0.5;
         camera.position.y = -sm.y * 0.35;

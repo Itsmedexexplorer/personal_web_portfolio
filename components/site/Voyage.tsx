@@ -111,11 +111,7 @@ export default function Voyage({ projects }: { projects: Project[] }) {
         <div className="ghost" ref={ghostRef} aria-hidden="true">{projects[active]?.title}</div>
         <div className="space">
           {projects.map((p, i) => (
-            <article key={p.id} className={coverOf(p) ? "panel has-shot" : "panel"} ref={(el) => { panelsRef.current[i] = el; }} aria-label={p.title}>
-              {coverOf(p) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="shot" src={coverOf(p)} alt={`${p.title} screenshot`} width={1280} height={800} loading="lazy" decoding="async" />
-              )}
+            <article key={p.id} className="panel" ref={(el) => { panelsRef.current[i] = el; }} aria-label={p.title}>
               <div className="p-top pf">
                 <span className="mono">Sector {pad(i + 1)} · {p.tag}</span>
                 {p.isNew && <span className="new">NEW</span>}

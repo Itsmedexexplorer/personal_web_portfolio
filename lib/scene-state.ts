@@ -1,6 +1,6 @@
 import type { Shape } from "./content/types";
 
-export type SceneMode = "hero" | "activity" | "work" | "after";
+export type SceneMode = "hero" | "activity" | "work" | "think" | "after" | "end";
 
 // Shared between the scroll director (writes) and the WebGL scene (reads every frame).
 // A plain mutable object on purpose: it changes on every scroll tick and must not re-render React.
@@ -12,4 +12,6 @@ export const scene = {
   progress: 0,
   /** the particle shape for each project, in order */
   shapes: [] as Shape[],
+  /** the shape behind the principle being read */
+  focus: "globe" as Shape,
 };

@@ -8,6 +8,7 @@ export const DEFAULT_CONTENT: Content = {
   profile: {
     name: "Dhanesh Shetty",
     intro: "AI & Data Science student and co-founder of Nexa Tech. I build AI agents, apps and automations that people actually use.",
+    statement: "I look for the person the software forgot, then build something that works where they already are.",
     verbs: ["thinks.", "sees.", "flies.", "ships."],
     focus: ["AI agents", "Mobile", "Robotics", "Automation"],
     location: "Kolhapur, India",

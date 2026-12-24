@@ -1,4 +1,4 @@
-import type { ArchiveItem, LogEntry, Principle, Project, SkillGroup, Win } from "@/lib/content/types";
+import type { ArchiveItem, LogEntry, SkillGroup, Win } from "@/lib/content/types";
 import { Arrow } from "./icons";
 
 function Heading({ index, a, b }: { index: string; a: string; b: string }) {
@@ -57,29 +57,6 @@ export function Archive({ items }: { items: ArchiveItem[] }) {
               )}
             </li>
           ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-export function Thinking({ items, projects }: { items: Principle[]; projects: Project[] }) {
-  if (!items.length) return null;
-  return (
-    <section id="thinking" data-sec="03 · Thinking">
-      <div className="wrap think">
-        <div className="think-head"><Heading index="03 — Thinking" a="How I" b="decide." /></div>
-        <ul>
-          {items.map((t) => {
-            const p = projects.find((x) => x.id === t.project);
-            return (
-              <li key={t.title} className="fade">
-                <h3>{t.title}</h3>
-                <p>{t.note}</p>
-                {p && <a href={`/work/${p.id}`}>See {p.title} <Arrow /></a>}
-              </li>
-            );
-          })}
         </ul>
       </div>
     </section>

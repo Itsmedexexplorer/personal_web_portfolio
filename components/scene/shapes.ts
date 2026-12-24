@@ -163,6 +163,23 @@ const GEN: Record<Shape, (i: number, n: number) => V> = {
       return jit(lerp(nodes[i], nodes[j], R()), 0.025);
     };
   })(),
+  // a paper plane climbing away, trailing its flight path
+  plane() {
+    const nose: V = [1.75, 0.5, 0], left: V = [-1.35, 0.55, 1.15], right: V = [-1.35, 0.55, -1.15], fold: V = [-1.05, 0.3, 0], keel: V = [-0.95, -0.5, 0.08];
+    const k = R();
+    let p: V;
+    if (k < 0.12) { const t = R(); p = [-1.2 - t * 1.1, -0.1 - Math.sin(t * 5) * 0.3 * t, 0]; p = jit(p, 0.03 + t * 0.12); }
+    else if (k < 0.55) {
+      const [a, b] = ([[nose, left], [nose, right], [nose, fold], [nose, keel], [left, fold], [right, fold], [fold, keel]] as const)[Math.floor(R() * 7)];
+      p = jit(lerp(a, b, R()), 0.025);
+    } else {
+      const [a, b, c] = ([[nose, left, fold], [nose, right, fold], [nose, fold, keel]] as const)[Math.floor(R() * 3)];
+      let u = R(), v = R();
+      if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      p = [a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v, a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v];
+    }
+    return rotZ(rotX(p, 0.5), 0.3);
+  },
   // a torus knot
   knot() {
     const t = R() * TAU, rr = 2 + Math.cos(3 * t);

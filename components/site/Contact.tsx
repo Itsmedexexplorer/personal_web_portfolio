@@ -1,18 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Profile } from "@/lib/content/types";
+import { onScrollFrame } from "@/lib/scroll-bus";
+import { scene } from "@/lib/scene-state";
 import { Arrow } from "./icons";
 
 export default function Contact({ profile, resumeUrl }: { profile: Profile; resumeUrl: string }) {
   const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  // the particles fold into a paper plane for the last screen
+  useEffect(() => onScrollFrame(() => {
+    if (ref.current && ref.current.getBoundingClientRect().top < innerHeight * 0.55) scene.mode = "end";
+  }), []);
   const copy = async () => {
     try { await navigator.clipboard.writeText(profile.email); } catch { location.href = `mailto:${profile.email}`; return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <section className="contact" id="contact" data-sec="08 · Contact">
+    <section ref={ref} className="contact" id="contact" data-sec="08 · Contact">
       <div className="wrap">
         <div className="mono">08 — Contact</div>
         <h2 className="roll"><span className="ln"><span>Let&apos;s build</span></span><span className="ln"><span className="serif">something next.</span></span></h2>

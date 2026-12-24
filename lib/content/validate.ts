@@ -58,6 +58,7 @@ export function normalizeContent(input: unknown): Content {
     profile: {
       name: str(p.name, 80) || d.profile.name,
       intro: str(p.intro, 400) || d.profile.intro,
+      statement: p.statement === undefined ? d.profile.statement : str(p.statement, 240),
       verbs: list(p.verbs, 8).length ? list(p.verbs, 8) : d.profile.verbs,
       focus: list(p.focus, 8).length ? list(p.focus, 8) : d.profile.focus,
       location: str(p.location, 80),

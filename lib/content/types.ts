@@ -2,7 +2,7 @@
 // The studio edits it; the site reads it. Keep it plain JSON.
 
 export const SHAPES = [
-  "globe", "clover", "drone", "vase", "pet", "wave", "chat", "leaf", "frames", "terminal", "network", "knot",
+  "globe", "clover", "drone", "vase", "pet", "wave", "chat", "leaf", "frames", "terminal", "network", "knot", "plane",
 ] as const;
 export type Shape = (typeof SHAPES)[number];
 
@@ -71,6 +71,8 @@ export interface Faq {
 export interface Profile {
   name: string;
   intro: string;
+  /** The big sentence that lights up on scroll. Empty = hidden. */
+  statement: string;
   verbs: string[];
   focus: string[];
   location: string;
