@@ -16,11 +16,19 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) =>
 const COOKIE = "studio_session";
 const MAX_AGE = 60 * 60 * 8; // 8 hours
 
-export const secretRequired = () => Boolean(process.env.ADMIN_SECRET_KEY);
-export const totpRequired = () => Boolean(process.env.ADMIN_TOTP_SECRET);
+type Var = "ADMIN_PASSWORD_HASH" | "ADMIN_SECRET_KEY" | "ADMIN_TOTP_SECRET" | "SESSION_SECRET";
+/** Values are often pasted by hand, so drop line breaks, quotes and a copied "NAME=" prefix. */
+const env = (name: Var) => {
+  let v = (process.env[name] ?? "").replace(/\s+/g, "").replace(/^["']+|["']+$/g, "");
+  if (v.startsWith(`${name}=`)) v = v.slice(name.length + 1).replace(/^["']+/, "");
+  return v;
+};
+
+export const secretRequired = () => Boolean(env("ADMIN_SECRET_KEY"));
+export const totpRequired = () => Boolean(env("ADMIN_TOTP_SECRET"));
 /** A password alone is never enough: without a second step the studio stays locked. */
 export const authConfigured = () =>
-  Boolean(process.env.ADMIN_PASSWORD_HASH && (secretRequired() || totpRequired()) && (process.env.SESSION_SECRET?.length ?? 0) >= 32);
+  Boolean(env("ADMIN_PASSWORD_HASH") && (secretRequired() || totpRequired()) && env("SESSION_SECRET").length >= 32);
 
 const sameBytes = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
 const sameText = (a: string, b: string) => {
@@ -79,13 +87,20 @@ export async function checkLogin(form: { password: string; secret: string; code?
   const key = await clientKey(), now = Date.now(), a = attempts.get(key);
   if (a && a.n >= 5 && a.until > now) return { ok: false, error: `Too many attempts. Try again in ${Math.ceil((a.until - now) / 60000)} min.` };
 
-  const passOk = await verifyPassword(form.password, process.env.ADMIN_PASSWORD_HASH!);
-  const secretOk = !secretRequired() || sameText(form.secret, process.env.ADMIN_SECRET_KEY!);
-  const codeOk = !totpRequired() || verifyTotp(form.code ?? "", process.env.ADMIN_TOTP_SECRET!);
+  const passOk = await verifyPassword(form.password, env("ADMIN_PASSWORD_HASH"));
+  const secretOk = !secretRequired() || sameText(form.secret, env("ADMIN_SECRET_KEY"));
+  const codeOk = !totpRequired() || verifyTotp(form.code ?? "", env("ADMIN_TOTP_SECRET"));
   if (passOk && secretOk && codeOk) {
     attempts.delete(key);
     return { ok: true };
   }
+  // For the owner, in the server logs only: which part failed and whether the saved values are intact. No secrets.
+  console.warn("[studio] sign-in refused", JSON.stringify({
+    password: passOk ? "ok" : "wrong",
+    savedPassword: /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/i.test(env("ADMIN_PASSWORD_HASH")) ? "intact" : "damaged, paste it again",
+    ...(totpRequired() && { code: codeOk ? "ok" : "wrong", savedCodeKey: /^[A-Z2-7]{32}$/i.test(env("ADMIN_TOTP_SECRET")) ? "intact" : "damaged, paste it again" }),
+    ...(secretRequired() && { secretKey: secretOk ? "ok" : "wrong" }),
+  }));
   const n = (a && a.until > now ? a.n : 0) + 1;
   attempts.set(key, { n, until: now + 15 * 60 * 1000 });
   await new Promise((r) => setTimeout(r, 700));
@@ -93,7 +108,7 @@ export async function checkLogin(form: { password: string; secret: string; code?
 }
 
 // --- session ---
-const sign = (payload: string) => createHmac("sha256", process.env.SESSION_SECRET!).update(payload).digest("base64url");
+const sign = (payload: string) => createHmac("sha256", env("SESSION_SECRET")).update(payload).digest("base64url");
 
 export async function startSession() {
   const payload = Buffer.from(JSON.stringify({ exp: Date.now() + MAX_AGE * 1000, n: randomBytes(8).toString("hex") })).toString("base64url");
