@@ -50,6 +50,14 @@ export interface Win {
   title: string;
 }
 
+/** How I think: a principle, the decision that shows it, and the project it came from. */
+export interface Principle {
+  title: string;
+  note: string;
+  /** id of the project it links to; empty = no link */
+  project: string;
+}
+
 export interface SkillGroup {
   group: string;
   items: string[];
@@ -78,6 +86,7 @@ export interface Profile {
 export interface Content {
   profile: Profile;
   projects: Project[];
+  principles: Principle[];
   archive: ArchiveItem[];
   log: LogEntry[];
   wins: Win[];

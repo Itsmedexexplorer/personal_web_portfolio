@@ -8,7 +8,7 @@ import Activity from "@/components/site/Activity";
 import Voyage from "@/components/site/Voyage";
 import Contact from "@/components/site/Contact";
 import Faq from "@/components/site/Faq";
-import { Archive, Hud, Log, Nav, Stack, Ticker, Wins } from "@/components/site/Sections";
+import { Archive, Hud, Log, Nav, Stack, Thinking, Ticker, Wins } from "@/components/site/Sections";
 import { homeJsonLd, ld } from "@/lib/seo";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -45,11 +45,12 @@ export default async function Home() {
       <Nav />
       <Hud />
       <main>
-        <Hero profile={profile} building={building} />
+        <Hero profile={profile} building={building} resumeUrl={content.resumeUrl} />
         <Ticker items={ticker} />
         <Activity data={activity} profileUrl={profile.github} handle={profile.githubUser} />
         <Voyage projects={projects} />
         <Archive items={content.archive} />
+        <Thinking items={content.principles} projects={projects} />
         <Log entries={content.log} />
         <Wins wins={content.wins} certs={content.certs} />
         <Stack groups={content.skills} />

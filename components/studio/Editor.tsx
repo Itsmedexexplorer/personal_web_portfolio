@@ -6,10 +6,10 @@ import { logout, restore, saveContent, versions } from "@/app/studio/actions";
 import { SHAPES, type Content, type Project } from "@/lib/content/types";
 import type { Version } from "@/lib/content/store";
 
-type Tab = "projects" | "profile" | "log" | "recognition" | "skills" | "archive" | "faq" | "resume" | "history";
+type Tab = "projects" | "profile" | "log" | "recognition" | "skills" | "thinking" | "archive" | "faq" | "resume" | "history";
 const TABS: [Tab, string][] = [
   ["projects", "Projects"], ["profile", "Profile"], ["log", "Log"], ["recognition", "Recognition"],
-  ["skills", "Skills"], ["archive", "Also built"], ["faq", "FAQ"], ["resume", "Resume"], ["history", "History"],
+  ["thinking", "How I think"], ["skills", "Skills"], ["archive", "Also built"], ["faq", "FAQ"], ["resume", "Resume"], ["history", "History"],
 ];
 
 const blankProject = (): Project => ({
@@ -131,7 +131,7 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
                     <Text wide label="Stack (comma separated)" value={p.stack.join(", ")} onChange={(v) => setProject(i, { stack: v.split(",").map((s) => s.trim()).filter(Boolean) })} />
                     <Area wide label="Links (one per line: Label | https://…)" value={p.links.map((l) => `${l.label} | ${l.href}`).join("\n")}
                       onChange={(v) => setProject(i, { links: v.split("\n").map((line) => { const [label, ...rest] = line.split("|"); return { label: label.trim(), href: rest.join("|").trim() }; }).filter((l) => l.label || l.href) })} />
-                    <div className="s-field wide">Media for the case study
+                    <div className="s-field wide">Screenshot or video (images also show in the project flight)
                       <div className="s-media">
                         {p.media?.src && (p.media.type === "video"
                           ? <video src={p.media.src} muted loop autoPlay playsInline />
@@ -186,6 +186,11 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
           <Rows items={c.skills.map((g) => ({ group: g.group, items: g.items.join(", ") }))}
             onChange={(v) => set("skills", v.map((g) => ({ group: g.group, items: g.items.split(",").map((s) => s.trim()).filter(Boolean) })))}
             blank={{ group: "", items: "" }} fields={[["group", "Group", 1], ["items", "Skills (comma separated)", 3]]} />
+        )}
+        {tab === "thinking" && (
+          <Rows items={c.principles.map((p) => ({ ...p }))} onChange={(v) => set("principles", v)} blank={{ title: "", note: "", project: "" }}
+            fields={[["title", "Principle", 2], ["note", "The decision that shows it", 4], ["project", "Project id (optional)", 1]]}
+            help={`Four or so works best. Project ids: ${c.projects.map((p) => p.id).join(", ")}`} />
         )}
         {tab === "archive" && (
           <Rows items={c.archive.map((a) => ({ ...a, href: a.href ?? "" }))} onChange={(v) => set("archive", v.map((a) => ({ ...a, href: a.href || undefined })))}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Project } from "@/lib/content/types";
+import { coverOf } from "@/lib/content/covers";
 import { lockScroll, onScrollFrame, scrollToY } from "@/lib/scroll-bus";
 import { scene } from "@/lib/scene-state";
 import { Arrow } from "./icons";
@@ -54,7 +55,7 @@ export default function Voyage({ projects }: { projects: Project[] }) {
         const x = mobile ? 0 : d * 140, y = d * (mobile ? -60 : -30), ry = mobile ? 0 : d * -12;
         el.style.transform = `translate3d(${x.toFixed(1)}px, calc(${mobile ? "0%" : "-50%"} + ${y.toFixed(1)}px), ${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg)`;
         // phones skip blur, so far panels fade faster to keep the one in front clean
-        el.style.opacity = String(d > 0 ? clamp(1 - d * (mobile ? 0.9 : 0.42)) : clamp(1 + d * 1.8));
+        el.style.opacity = String(d > 0 ? clamp(1 - d * (mobile ? 0.9 : 0.75)) : clamp(1 + d * 1.8));
         // blur is expensive on phones; fade alone reads fine there
         el.style.filter = !mobile && ad > 0.04 ? `blur(${Math.min(10, ad * 7).toFixed(1)}px)` : "none";
         const isActive = ad < 0.45;
@@ -110,7 +111,11 @@ export default function Voyage({ projects }: { projects: Project[] }) {
         <div className="ghost" ref={ghostRef} aria-hidden="true">{projects[active]?.title}</div>
         <div className="space">
           {projects.map((p, i) => (
-            <article key={p.id} className="panel" ref={(el) => { panelsRef.current[i] = el; }} aria-label={p.title}>
+            <article key={p.id} className={coverOf(p) ? "panel has-shot" : "panel"} ref={(el) => { panelsRef.current[i] = el; }} aria-label={p.title}>
+              {coverOf(p) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="shot" src={coverOf(p)} alt={`${p.title} screenshot`} width={1280} height={800} loading="lazy" decoding="async" />
+              )}
               <div className="p-top pf">
                 <span className="mono">Sector {pad(i + 1)} · {p.tag}</span>
                 {p.isNew && <span className="new">NEW</span>}
@@ -118,7 +123,7 @@ export default function Voyage({ projects }: { projects: Project[] }) {
               <h3><span className="ln"><span>{p.title}</span></span></h3>
               <p className="pd pf">{p.summary}</p>
               <div className="p-rows pf">
-                <div><b>Problem</b>{p.problem}</div>
+                <div className="why"><b>Problem</b>{p.problem}</div>
                 <div><b>Built</b>{p.built}</div>
                 <div><b>Outcome</b>{p.outcome}</div>
               </div>
@@ -166,9 +171,9 @@ function CaseStudy({ project: p, onClose }: { project: Project; onClose: () => v
         {p.media?.type === "video" && (
           <video src={p.media.src} poster={p.media.poster} autoPlay muted loop playsInline preload="metadata" />
         )}
-        {p.media?.type === "image" && (
+        {p.media?.type !== "video" && coverOf(p) && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.media.src} alt={`${p.title} preview`} loading="lazy" />
+          <img src={coverOf(p)} alt={`${p.title} screenshot`} loading="lazy" />
         )}
         <div className="cs-foot">
           <div className="tags">{p.stack.map((s) => <span key={s}>{s}</span>)}</div>

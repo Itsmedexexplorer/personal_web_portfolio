@@ -3,21 +3,24 @@ import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { cookies, headers } from "next/headers";
 
-// Studio auth: a scrypt-hashed password + a secret key (+ optional TOTP 2FA), then a signed,
-// httpOnly session cookie. Nothing secret is ever stored in plain text or sent to the browser.
+// Studio auth: a scrypt-hashed password plus at least one second step (an authenticator-app
+// code, a secret key, or both), then a signed, httpOnly session cookie. Nothing secret is ever stored in plain text or sent to the browser.
 //
 // Env:
-//   ADMIN_PASSWORD_HASH  scrypt:<saltHex>:<hashHex>   (generate with `npm run hash-password`)
-//   ADMIN_SECRET_KEY     any long random string, typed at login as a second factor
+//   ADMIN_PASSWORD_HASH  scrypt:<saltHex>:<hashHex>   (generate with `npm run setup-studio`)
+//   ADMIN_SECRET_KEY     second step: a long random string typed at login
 //   SESSION_SECRET       32+ random bytes; rotating it signs everyone out
-//   ADMIN_TOTP_SECRET    optional base32 secret for an authenticator app
+//   ADMIN_TOTP_SECRET    second step: base32 secret for an authenticator app
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const COOKIE = "studio_session";
 const MAX_AGE = 60 * 60 * 8; // 8 hours
 
+export const secretRequired = () => Boolean(process.env.ADMIN_SECRET_KEY);
+export const totpRequired = () => Boolean(process.env.ADMIN_TOTP_SECRET);
+/** A password alone is never enough: without a second step the studio stays locked. */
 export const authConfigured = () =>
-  Boolean(process.env.ADMIN_PASSWORD_HASH && process.env.ADMIN_SECRET_KEY && (process.env.SESSION_SECRET?.length ?? 0) >= 32);
+  Boolean(process.env.ADMIN_PASSWORD_HASH && (secretRequired() || totpRequired()) && (process.env.SESSION_SECRET?.length ?? 0) >= 32);
 
 const sameBytes = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
 const sameText = (a: string, b: string) => {
@@ -63,7 +66,6 @@ function verifyTotp(code: string, secret: string): boolean {
   const key = base32(secret), step = Math.floor(Date.now() / 30000);
   return [-1, 0, 1].some((d) => sameText(totpAt(key, step + d), code.replace(/\s/g, "")));
 }
-export const totpRequired = () => Boolean(process.env.ADMIN_TOTP_SECRET);
 
 // --- rate limiting (per server instance) ---
 const attempts = new Map<string, { n: number; until: number }>();
@@ -73,12 +75,12 @@ async function clientKey() {
 }
 
 export async function checkLogin(form: { password: string; secret: string; code?: string }): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!authConfigured()) return { ok: false, error: "Studio is not configured yet. Set the ADMIN_* and SESSION_SECRET env vars." };
+  if (!authConfigured()) return { ok: false, error: "Studio is not configured yet. Run npm run setup-studio." };
   const key = await clientKey(), now = Date.now(), a = attempts.get(key);
   if (a && a.n >= 5 && a.until > now) return { ok: false, error: `Too many attempts. Try again in ${Math.ceil((a.until - now) / 60000)} min.` };
 
   const passOk = await verifyPassword(form.password, process.env.ADMIN_PASSWORD_HASH!);
-  const secretOk = sameText(form.secret, process.env.ADMIN_SECRET_KEY!);
+  const secretOk = !secretRequired() || sameText(form.secret, process.env.ADMIN_SECRET_KEY!);
   const codeOk = !totpRequired() || verifyTotp(form.code ?? "", process.env.ADMIN_TOTP_SECRET!);
   if (passOk && secretOk && codeOk) {
     attempts.delete(key);

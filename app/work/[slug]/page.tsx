@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { coverOf } from "@/lib/content/covers";
 import { getContent } from "@/lib/content/store";
 import { ld, projectJsonLd } from "@/lib/seo";
 import { Arrow } from "@/components/site/icons";
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: p.summary,
     keywords: [p.title, `${p.title} ${profile.name}`, ...p.stack, profile.name, p.tag],
     alternates: { canonical: `/work/${p.id}` },
-    openGraph: { type: "article", url: `/work/${p.id}`, title, description: p.summary, images: p.media?.poster ? [p.media.poster] : undefined },
+    openGraph: { type: "article", url: `/work/${p.id}`, title, description: p.summary, images: coverOf(p) ? [coverOf(p)!] : undefined },
     twitter: { card: "summary_large_image", title, description: p.summary },
   };
 }
@@ -61,9 +62,9 @@ export default async function ProjectPage({ params }: Props) {
         {p.media?.type === "video" && (
           <video className="wp-media" src={p.media.src} poster={p.media.poster} autoPlay muted loop playsInline preload="metadata" width={1280} height={720} />
         )}
-        {p.media?.type === "image" && (
+        {p.media?.type !== "video" && coverOf(p) && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="wp-media" src={p.media.src} alt={`${p.title} screenshot`} width={1280} height={720} />
+          <img className="wp-media" src={coverOf(p)} alt={`${p.title} screenshot`} width={1280} height={800} />
         )}
 
         <div className="wp-grid">

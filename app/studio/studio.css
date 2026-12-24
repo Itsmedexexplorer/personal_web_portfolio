@@ -8,12 +8,14 @@ body:has(.studio), body:has(.studio-login) { background: #0b0e16; color: #e8ecf4
 .login-card label { display: grid; gap: 6px; margin-top: 12px; font: 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: #8a93a8; }
 .login-card input, .studio input, .studio textarea, .studio select {
   width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid #2a3248; background: #0d1220; color: #e8ecf4;
-  font: 15px/1.45 var(--font-sans); text-transform: none; letter-spacing: 0; outline: none;
+  font: 16px/1.45 var(--font-sans); text-transform: none; letter-spacing: 0; outline: none;
 }
 .studio textarea { resize: vertical; min-height: 76px; }
 .login-card input:focus, .studio input:focus, .studio textarea:focus, .studio select:focus { border-color: #6d8cff; }
 .login-card button { margin-top: 20px; padding: 13px; border-radius: 999px; background: #e8ecf4; color: #0b0e16; font-weight: 500; }
 .login-card button:disabled { opacity: .5; cursor: not-allowed; }
+.s-forgot { margin-top: 14px; font-size: 13px; line-height: 1.5; color: #8a93a8; }
+.s-forgot code { font: 12px var(--font-mono); color: #c6cddc; }
 .s-error { color: #ff8a8a; font-size: 14px; margin-top: 10px; }
 .s-warn { background: #2a2210; border: 1px solid #5a4614; color: #ffd98a; padding: 12px 14px; border-radius: 12px; font-size: 14px; margin: 10px 0; }
 
@@ -59,7 +61,9 @@ body:has(.studio), body:has(.studio-login) { background: #0b0e16; color: #e8ecf4
 .s-toast.err { background: #4a1414; color: #ffd0d0; border: 1px solid #7a2a2a; }
 @media (max-width: 700px) {
   .s-grid { grid-template-columns: 1fr; }
-  .s-rowline { grid-template-columns: 1fr !important; }
+  .s-rowline { grid-template-columns: 1fr !important; padding-bottom: 14px; border-bottom: 1px solid #1d2436; }
+  .s-top { position: static; }
+  .s-row-btns button { width: 44px; height: 44px; }
 }
 /* undo the site's section rhythm and ink colour inside the studio */
 .studio, .studio-login { color: #e8ecf4; --ink: #e8ecf4; }

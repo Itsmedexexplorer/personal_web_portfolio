@@ -12,7 +12,7 @@ function Letters({ text, delay }: { text: string; delay: number }) {
   );
 }
 
-export default function Hero({ profile, building }: { profile: Profile; building: string }) {
+export default function Hero({ profile, building, resumeUrl }: { profile: Profile; building: string; resumeUrl: string }) {
   const [first, ...rest] = profile.name.split(" ");
   const last = rest.join(" ");
   return (
@@ -34,7 +34,7 @@ export default function Hero({ profile, building }: { profile: Profile; building
           </p>
           <div className="btns fade">
             <a className="btn solid" href="#work">Launch into my work <Arrow /></a>
-            <a className="btn glass" href="#contact">Resume</a>
+            <a className="btn glass" href={resumeUrl} target="_blank" rel="noopener">Resume</a>
           </div>
         </div>
         <div className="pill glass fade">

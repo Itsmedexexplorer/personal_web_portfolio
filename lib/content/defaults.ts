@@ -49,7 +49,7 @@ export const DEFAULT_CONTENT: Content = {
       outcome: "Full autonomous missions in Gazebo: take off, explore a 15 × 15 m maze, tag survivors and land.",
       stack: ["ROS 2", "Nav2", "Gazebo", "MAVROS", "OpenCV", "Python"],
       shape: "drone",
-      links: [],
+      links: [{ label: "GitHub", href: gh("dronesim") }],
     },
     {
       id: "shilpsetu",
@@ -162,6 +162,12 @@ export const DEFAULT_CONTENT: Content = {
       shape: "network",
       links: [{ label: "GitHub", href: gh("Automation_Projects") }],
     },
+  ],
+  principles: [
+    { title: "Start with who gets left out.", note: "Typing-heavy marketplaces shut out the artisans who make the best work. So ShilpSetu begins with a photo and a voice note, in six Indian languages.", project: "shilpsetu" },
+    { title: "Plan for no signal.", note: "A damaged building has no GPS, and a site visit may have no network. NIDAR finds its own way through, and Photoproof works offline first.", project: "nidar" },
+    { title: "Go where people already are.", note: "Businesses already run on WhatsApp, so their CRM lives there. Developers live in the terminal, so ANYA does too.", project: "wacrm" },
+    { title: "Keep a person in charge.", note: "LinkedIn Autopilot drafts the post in your voice, but nothing goes out until you approve it in chat.", project: "linkedin-autopilot" },
   ],
   archive: [
     { title: "Innovation Hub 5.0", note: "Lab equipment requests with OTP pickup and returns. React, Express, Prisma." },

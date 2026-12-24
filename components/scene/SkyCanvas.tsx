@@ -120,11 +120,17 @@ export default function SkyCanvas() {
       form.position.set(narrow ? 0 : 2.6, narrow ? 1.55 : 0.35, 0);
       form.scale.setScalar(narrow ? 0.62 : 1);
 
+      let last = performance.now();
       const frame = () => {
+        // eases by elapsed time, so a phone at 30 fps settles as fast as a desktop at 120
+        const now = performance.now(), dt = Math.min(6, (now - last) / (1000 / 60));
+        last = now;
+        const ease = (k: number) => 1 - (1 - k) ** dt;
         const t = reduce ? 0 : clock.getElapsedTime();
-        const mobile = canvas.clientWidth < 900;
-        sa += (scene.altitude - sa) * (reduce ? 1 : 0.08);
-        sm.lerp(mouse, 0.05);
+        const flat = canvas.clientHeight < 500 && camera.aspect > 1.3;
+        const mobile = canvas.clientWidth < 900 && !flat;
+        sa += (scene.altitude - sa) * (reduce ? 1 : ease(0.08));
+        sm.lerp(mouse, ease(0.05));
         sky.uniforms.uTime.value = t;
         sky.uniforms.uA.value = sa;
         sky.uniforms.uMouse.value.copy(sm);
@@ -137,12 +143,12 @@ export default function SkyCanvas() {
         const place = scene.mode === "work"
           ? mobile ? [0, 1.25, 0.6] : [side, 0.1, fit]
           : mobile ? [0, 1.55, 0.62] : [side, 0.35, fit];
-        const wantAlpha = { hero: 1, activity: mobile ? 0.14 : 0.2, work: 1, after: mobile ? 0.16 : 0.25 }[scene.mode];
-        form.position.x += (place[0] - form.position.x) * 0.06;
-        form.position.y += (place[1] - form.position.y) * 0.06;
-        form.scale.setScalar(form.scale.x + (place[2] - form.scale.x) * 0.06);
-        alpha += (wantAlpha - alpha) * 0.06;
-        turb *= 0.965;
+        const wantAlpha = { hero: 1, activity: mobile ? 0.1 : 0.2, work: 1, after: mobile ? 0.07 : 0.22 }[scene.mode];
+        form.position.x += (place[0] - form.position.x) * ease(0.06);
+        form.position.y += (place[1] - form.position.y) * ease(0.06);
+        form.scale.setScalar(form.scale.x + (place[2] - form.scale.x) * ease(0.06));
+        alpha += (wantAlpha - alpha) * ease(0.06);
+        turb *= 0.965 ** dt;
         const u = pts.uniforms;
         u.uAlpha.value = alpha; u.uTurb.value = turb; u.uTime.value = t;
         (u.uColor.value as import("three").Color).copy(dark).lerp(glow, Math.min(1, sa * 2.2));
@@ -151,7 +157,7 @@ export default function SkyCanvas() {
 
         // flow each particle toward its place in the current shape
         for (let i = 0, j = 0; i < COUNT; i++, j += 3) {
-          const k = reduce ? 1 : speed[i];
+          const k = reduce ? 1 : Math.min(1, speed[i] * dt);
           pos[j] += (target[j] - pos[j]) * k;
           pos[j + 1] += (target[j + 1] - pos[j + 1]) * k;
           pos[j + 2] += (target[j + 2] - pos[j + 2]) * k;

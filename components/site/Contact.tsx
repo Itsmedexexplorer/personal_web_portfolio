@@ -12,9 +12,9 @@ export default function Contact({ profile, resumeUrl }: { profile: Profile; resu
     setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <section className="contact" id="contact" data-sec="07 · Contact">
+    <section className="contact" id="contact" data-sec="08 · Contact">
       <div className="wrap">
-        <div className="mono">07 — Contact</div>
+        <div className="mono">08 — Contact</div>
         <h2 className="roll"><span className="ln"><span>Let&apos;s build</span></span><span className="ln"><span className="serif">something next.</span></span></h2>
         <p className="open-to fade">{profile.openTo}</p>
         <div className="fade mail-row">

@@ -1,4 +1,4 @@
-import type { ArchiveItem, LogEntry, SkillGroup, Win } from "@/lib/content/types";
+import type { ArchiveItem, LogEntry, Principle, Project, SkillGroup, Win } from "@/lib/content/types";
 import { Arrow } from "./icons";
 
 function Heading({ index, a, b }: { index: string; a: string; b: string }) {
@@ -14,9 +14,10 @@ export function Nav() {
   return (
     <nav className="nav glass" aria-label="Main">
       <a className="me" href="#top">Dhanesh</a>
-      <a href="#github">Activity</a>
+      <a className="wide" href="#github">Activity</a>
       <a href="#work">Work</a>
-      <a href="#log">Log</a>
+      <a className="mid" href="#thinking">Thinking</a>
+      <a className="wide" href="#log">Log</a>
       <a className="cta" href="#contact">Contact</a>
     </nav>
   );
@@ -62,11 +63,34 @@ export function Archive({ items }: { items: ArchiveItem[] }) {
   );
 }
 
+export function Thinking({ items, projects }: { items: Principle[]; projects: Project[] }) {
+  if (!items.length) return null;
+  return (
+    <section id="thinking" data-sec="03 · Thinking">
+      <div className="wrap think">
+        <div className="think-head"><Heading index="03 — Thinking" a="How I" b="decide." /></div>
+        <ul>
+          {items.map((t) => {
+            const p = projects.find((x) => x.id === t.project);
+            return (
+              <li key={t.title} className="fade">
+                <h3>{t.title}</h3>
+                <p>{t.note}</p>
+                {p && <a href={`/work/${p.id}`}>See {p.title} <Arrow /></a>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function Log({ entries }: { entries: LogEntry[] }) {
   return (
-    <section id="log" data-sec="03 · Log">
+    <section id="log" data-sec="04 · Log">
       <div className="wrap">
-        <Heading index="03 — Log" a="The last year," b="in order." />
+        <Heading index="04 — Log" a="The last year," b="in order." />
         <div>
           {entries.map((e, i) => (
             <div className="row fade" key={i}><span className="mono">{e.date}</span><h3>{e.title}</h3><p>{e.note}</p></div>
@@ -79,9 +103,9 @@ export function Log({ entries }: { entries: LogEntry[] }) {
 
 export function Wins({ wins, certs }: { wins: Win[]; certs: string[] }) {
   return (
-    <section id="wins" data-sec="04 · Recognition">
+    <section id="wins" data-sec="05 · Recognition">
       <div className="wrap">
-        <Heading index="04 — Recognition" a="Roles &" b="recognition." />
+        <Heading index="05 — Recognition" a="Roles &" b="recognition." />
         <div className="wins">
           {wins.map((w) => <div className="glass win fade" key={w.title}><span className="mono">{w.label}</span><b>{w.title}</b></div>)}
         </div>
@@ -93,9 +117,9 @@ export function Wins({ wins, certs }: { wins: Win[]; certs: string[] }) {
 
 export function Stack({ groups }: { groups: SkillGroup[] }) {
   return (
-    <section id="stack" data-sec="05 · Stack">
+    <section id="stack" data-sec="06 · Stack">
       <div className="wrap">
-        <Heading index="05 — Stack" a="Tools I" b="reach for." />
+        <Heading index="06 — Stack" a="Tools I" b="reach for." />
         <div className="groups">
           {groups.map((g) => (
             <div className="group fade" key={g.group}>

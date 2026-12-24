@@ -69,6 +69,10 @@ export function normalizeContent(input: unknown): Content {
       linkedin: safeUrl(p.linkedin) || d.profile.linkedin,
     },
     projects: o.projects === undefined ? d.projects : arr(o.projects, project, 24),
+    principles: o.principles === undefined ? d.principles : arr(o.principles, (x) => {
+      const r = obj(x), title = str(r.title, 80);
+      return title ? { title, note: str(r.note, 300), project: slug(str(r.project, 60)) } : null;
+    }, 8),
     archive: o.archive === undefined ? d.archive : arr(o.archive, (x) => {
       const a = obj(x), title = str(a.title, 80);
       return title ? { title, note: str(a.note, 200), href: safeUrl(a.href) || undefined } : null;
