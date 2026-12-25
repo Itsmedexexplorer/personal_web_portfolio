@@ -19,7 +19,7 @@ const person = (c: Content) => ({
   givenName: c.profile.name.split(" ")[0],
   familyName: c.profile.name.split(" ").slice(1).join(" "),
   url: SITE,
-  image: `${SITE}/opengraph-image`,
+  image: `${SITE}/opengraph-image.jpg`,
   email: `mailto:${c.profile.email}`,
   jobTitle: "AI & Automation Engineer",
   description: c.profile.intro,

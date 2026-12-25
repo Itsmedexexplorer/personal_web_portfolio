@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { coverOf } from "@/lib/content/covers";
 import { getContent } from "@/lib/content/store";
+import { plain, SCENES } from "@/lib/scenes";
 import { ld, projectJsonLd } from "@/lib/seo";
-import { Arrow } from "@/components/site/icons";
 import "../work.css";
 
 // One indexable page per project, so each can rank on its own name.
@@ -40,9 +40,11 @@ export default async function ProjectPage({ params }: Props) {
   if (i < 0) notFound();
   const p = content.projects[i];
   const next = content.projects[(i + 1) % content.projects.length];
+  const [front, back] = SCENES[p.shape].art;
 
   return (
     <div className="work-page">
+      <div className="wp-art" aria-hidden="true" style={{ backgroundImage: `url(/art/1/${front}.webp), url(/art/1/${back}.webp)` }} />
       <header className="wp-top">
         <Link href="/" className="wp-home">{content.profile.name}</Link>
         <nav aria-label="Breadcrumb">
@@ -55,8 +57,11 @@ export default async function ProjectPage({ params }: Props) {
       </header>
 
       <main className="wp-main">
-        <p className="mono">{p.tag} · {p.year}</p>
-        <h1>{p.title}</h1>
+        <div className="wp-title">
+          <h1>{p.title}</h1>
+          <p className="wp-tag">{[p.tag, p.year].filter(Boolean).join(", ")}</p>
+        </div>
+        <div className="wp-sheet">
         <p className="wp-lead">{p.summary}</p>
 
         {p.media?.type === "video" && (
@@ -68,27 +73,27 @@ export default async function ProjectPage({ params }: Props) {
         )}
 
         <div className="wp-grid">
-          <section><h2>The problem</h2><p>{p.problem}</p></section>
-          <section><h2>What I built</h2><p>{p.built}</p></section>
-          <section><h2>Outcome</h2><p>{p.outcome}</p></section>
+          {p.problem && <section><h2>The problem</h2><p>{p.problem}</p></section>}
+          {p.built && <section><h2>What I built</h2><p>{p.built}</p></section>}
+          {p.outcome && <section><h2>Where it is now</h2><p>{plain(p.outcome)}</p></section>}
         </div>
 
         <section className="wp-stack">
-          <h2>Built with</h2>
-          <ul>{p.stack.map((s) => <li key={s}>{s}</li>)}</ul>
+          <h2>Made with</h2>
+          <p>{p.stack.join(", ")}</p>
         </section>
 
         {p.links.length > 0 && (
           <div className="wp-links">
-            {p.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="wp-btn">{l.label} <Arrow /></a>)}
+            {p.links.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="wp-btn">{l.label}</a>)}
           </div>
         )}
 
         <Link href={`/work/${next.id}`} className="wp-next">
-          <span className="mono">Next project</span>
+          <span>Next project</span>
           <strong>{next.title}</strong>
-          <Arrow />
         </Link>
+        </div>
       </main>
 
       <script type="application/ld+json" dangerouslySetInnerHTML={ld(projectJsonLd(content, p))} />

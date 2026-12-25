@@ -1,3 +1,4 @@
+// `shape` picks the painted scene a project stands in; see lib/scenes.ts.
 // Everything the site renders comes from one Content document.
 // The studio edits it; the site reads it. Keep it plain JSON.
 
@@ -71,14 +72,15 @@ export interface Faq {
 export interface Profile {
   name: string;
   intro: string;
-  /** The big sentence that lights up on scroll. Empty = hidden. */
+  /** "How I decide", in one sentence. */
   statement: string;
+  /** Kept so older saved versions still load; no longer shown. */
   verbs: string[];
   focus: string[];
   location: string;
   email: string;
   openTo: string;
-  /** Overrides the live "currently building" pill. Empty = latest pushed GitHub repo. */
+  /** Overrides the live "right now I'm building" line. Empty = latest pushed GitHub repo. */
   building: string;
   github: string;
   githubUser: string;

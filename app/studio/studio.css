@@ -1,5 +1,8 @@
-/* The studio is a plain, fast tool. No sky, no motion. */
-body:has(.studio), body:has(.studio-login) { background: #0b0e16; color: #e8ecf4; }
+/* The studio is a plain, fast tool. No paintings, no motion. */
+html:has(.s-root), body:has(.s-root) { background: #0b0e16; color: #e8ecf4; }
+.s-root { font: 400 17px/1.6 var(--font-sans), system-ui, sans-serif; color-scheme: dark; }
+.s-root a { text-decoration: none; }
+.s-root :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
 .s-mono { font: 11px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: #8a93a8; }
 
 .studio-login { min-height: 100svh; display: grid; place-items: center; padding: 20px; }

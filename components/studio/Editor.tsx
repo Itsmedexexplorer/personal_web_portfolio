@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { upload } from "@vercel/blob/client";
 import { logout, restore, saveContent, versions } from "@/app/studio/actions";
-import { SHAPES, type Content, type Project } from "@/lib/content/types";
+import { SCENE_CHOICES, SCENES } from "@/lib/scenes";
+import { type Content, type Project } from "@/lib/content/types";
 import type { Version } from "@/lib/content/store";
 
 type Tab = "projects" | "profile" | "log" | "recognition" | "skills" | "thinking" | "archive" | "faq" | "resume" | "history";
@@ -14,7 +15,7 @@ const TABS: [Tab, string][] = [
 
 const blankProject = (): Project => ({
   id: `project-${Date.now().toString(36)}`, title: "New project", tag: "", year: String(new Date().getFullYear()),
-  summary: "", problem: "", built: "", outcome: "", stack: [], shape: "globe", links: [], isNew: true,
+  summary: "", problem: "", built: "", outcome: "", stack: [], shape: "plane", links: [], isNew: true,
 });
 
 function move<T>(list: T[], i: number, d: number): T[] {
@@ -100,7 +101,7 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
       <main className="s-body">
         {tab === "projects" && (
           <section>
-            <p className="s-help">These are the stops in the space flight, in order. Each one gets its own particle shape.</p>
+            <p className="s-help">These are the painted places on the journey, in order. Each project stands in the scene you pick for it.</p>
             {c.projects.map((p, i) => (
               <div className={`s-card ${open === i ? "open" : ""}`} key={p.id}>
                 <div className="s-card-head">
@@ -118,12 +119,12 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
                     <Text label="Title" value={p.title} onChange={(v) => setProject(i, { title: v })} />
                     <Text label="Tag" value={p.tag} onChange={(v) => setProject(i, { tag: v })} hint="Mobile app, Robotics…" />
                     <Text label="Year" value={p.year} onChange={(v) => setProject(i, { year: v })} />
-                    <label className="s-field">Particle shape
-                      <select value={p.shape} onChange={(e) => setProject(i, { shape: e.target.value as Project["shape"] })}>
-                        {SHAPES.map((s) => <option key={s} value={s}>{s}</option>)}
+                    <label className="s-field">Painted scene
+                      <select value={SCENE_CHOICES.includes(p.shape) ? p.shape : "plane"} onChange={(e) => setProject(i, { shape: e.target.value as Project["shape"] })}>
+                        {SCENE_CHOICES.map((s) => <option key={s} value={s}>{SCENES[s].label}</option>)}
                       </select>
                     </label>
-                    <label className="s-check"><input type="checkbox" checked={!!p.isNew} onChange={(e) => setProject(i, { isNew: e.target.checked })} /> Show NEW badge</label>
+                    <label className="s-check"><input type="checkbox" checked={!!p.isNew} onChange={(e) => setProject(i, { isNew: e.target.checked })} /> Mark as new</label>
                     <Area wide label="Summary" value={p.summary} onChange={(v) => setProject(i, { summary: v })} />
                     <Area label="Problem" value={p.problem} onChange={(v) => setProject(i, { problem: v })} />
                     <Area label="What I built" value={p.built} onChange={(v) => setProject(i, { built: v })} />
@@ -131,7 +132,7 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
                     <Text wide label="Stack (comma separated)" value={p.stack.join(", ")} onChange={(v) => setProject(i, { stack: v.split(",").map((s) => s.trim()).filter(Boolean) })} />
                     <Area wide label="Links (one per line: Label | https://…)" value={p.links.map((l) => `${l.label} | ${l.href}`).join("\n")}
                       onChange={(v) => setProject(i, { links: v.split("\n").map((line) => { const [label, ...rest] = line.split("|"); return { label: label.trim(), href: rest.join("|").trim() }; }).filter((l) => l.label || l.href) })} />
-                    <div className="s-field wide">Screenshot or video (images also show in the project flight)
+                    <div className="s-field wide">Screenshot or video (shown on the project page)
                       <div className="s-media">
                         {p.media?.src && (p.media.type === "video"
                           ? <video src={p.media.src} muted loop autoPlay playsInline />
@@ -161,9 +162,7 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
             <Text label="Name" value={c.profile.name} onChange={(v) => setProfile("name", v)} />
             <Text label="Location" value={c.profile.location} onChange={(v) => setProfile("location", v)} />
             <Area wide label="Intro" value={c.profile.intro} onChange={(v) => setProfile("intro", v)} />
-            <Area wide label="Big sentence that lights up on scroll (empty = hidden)" value={c.profile.statement} onChange={(v) => setProfile("statement", v)} />
-            <Text label="Rolling words (comma separated)" value={c.profile.verbs.join(", ")} onChange={(v) => setProfile("verbs", v.split(",").map((s) => s.trim()).filter(Boolean))} />
-            <Text label="Focus line (comma separated)" value={c.profile.focus.join(", ")} onChange={(v) => setProfile("focus", v.split(",").map((s) => s.trim()).filter(Boolean))} />
+            <Area wide label="How I decide, in one sentence" value={c.profile.statement} onChange={(v) => setProfile("statement", v)} />
             <Text label="Currently building" value={c.profile.building} onChange={(v) => setProfile("building", v)} hint="Leave empty to show your latest GitHub push" />
             <Text label="Open to" value={c.profile.openTo} onChange={(v) => setProfile("openTo", v)} />
             <Text label="Email" value={c.profile.email} onChange={(v) => setProfile("email", v)} />
@@ -175,18 +174,18 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
 
         {tab === "log" && (
           <Rows items={c.log} onChange={(v) => set("log", v)} blank={{ date: "", title: "", note: "" }}
-            fields={[["date", "Date", 1], ["title", "Title", 2], ["note", "Note", 3]]} help="Newest first. Shown as the timeline." />
+            fields={[["date", "Date", 1], ["title", "Title", 2], ["note", "Note", 3]]} help="Newest first. Shown as stops along the river." />
         )}
         {tab === "recognition" && (
           <>
-            <Rows items={c.wins} onChange={(v) => set("wins", v)} blank={{ label: "", title: "" }} fields={[["label", "Label", 1], ["title", "Title", 3]]} help="Awards and roles, shown as cards." />
-            <Rows items={c.certs.map((t) => ({ t }))} onChange={(v) => set("certs", v.map((x) => x.t))} blank={{ t: "" }} fields={[["t", "Certificate", 4]]} help="Certificates, shown as chips." />
+            <Rows items={c.wins} onChange={(v) => set("wins", v)} blank={{ label: "", title: "" }} fields={[["label", "Label", 1], ["title", "Title", 3]]} help="Awards and roles. Each of the first six gets a lantern. Phones show the first four; Quick read shows them all." />
+            <Rows items={c.certs.map((t) => ({ t }))} onChange={(v) => set("certs", v.map((x) => x.t))} blank={{ t: "" }} fields={[["t", "Certificate", 4]]} help="Certificates, listed under the questions and in Quick read." />
           </>
         )}
         {tab === "skills" && (
           <Rows items={c.skills.map((g) => ({ group: g.group, items: g.items.join(", ") }))}
             onChange={(v) => set("skills", v.map((g) => ({ group: g.group, items: g.items.split(",").map((s) => s.trim()).filter(Boolean) })))}
-            blank={{ group: "", items: "" }} fields={[["group", "Group", 1], ["items", "Skills (comma separated)", 3]]} />
+            blank={{ group: "", items: "" }} fields={[["group", "Group", 1], ["items", "Skills (comma separated)", 3]]} help="Each group is a plant in the garden. Six fill the bed." />
         )}
         {tab === "thinking" && (
           <Rows items={c.principles.map((p) => ({ ...p }))} onChange={(v) => set("principles", v)} blank={{ title: "", note: "", project: "" }}
@@ -195,7 +194,7 @@ export default function Editor({ initial, storage, uploads, local }: { initial: 
         )}
         {tab === "archive" && (
           <Rows items={c.archive.map((a) => ({ ...a, href: a.href ?? "" }))} onChange={(v) => set("archive", v.map((a) => ({ ...a, href: a.href || undefined })))}
-            blank={{ title: "", note: "", href: "" }} fields={[["title", "Title", 1], ["note", "Note", 2], ["href", "Link (optional)", 1]]} help="Smaller projects listed under the flight." />
+            blank={{ title: "", note: "", href: "" }} fields={[["title", "Title", 1], ["note", "Note", 2], ["href", "Link (optional)", 1]]} help="Smaller projects, shown as notes after the big ones." />
         )}
 
         {tab === "faq" && (

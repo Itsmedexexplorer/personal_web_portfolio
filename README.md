@@ -1,16 +1,17 @@
 # dhaneshshetty.in
 
-[![The opening view: my name under a blue sky with a planet drawn in particles](docs/hero.webp)](https://www.dhaneshshetty.in)
+[![The opening view: my name on a painted blue sky, a boy letting a paper boat go on a stream](docs/hero.webp)](https://www.dhaneshshetty.in)
 
-My portfolio, live at **[www.dhaneshshetty.in](https://www.dhaneshshetty.in)**. You start on the ground under a blue sky; as you scroll you climb through the clouds into orbit, then fly through each project one by one while a particle form reshapes into a symbol for it.
+My portfolio, live at **[www.dhaneshshetty.in](https://www.dhaneshshetty.in)**. It is one hand-painted journey: you let a paper boat go, and as you scroll it drifts past every project, down a river of dates and into a lantern village.
 
 | Work | Thinking |
 | --- | --- |
-| ![The NIDAR AirMouse project card beside its particle form](docs/work.webp) | ![The How I decide section](docs/thinking.webp) |
+| ![CamArt, a wooden camera on a tree stump in a clover field](docs/work.webp) | ![Crossing a river on stepping stones, one principle per stone](docs/thinking.webp) |
 
-- **Next.js 16** (App Router, server components, ISR) · **Three.js** for the sky and particles · **Lenis** smooth scroll
-- **Live GitHub heatmap** and "currently building" pill, refreshed from GitHub every hour
-- **How I decide**: one sentence that lights up as you scroll, then the principles behind the projects, each beside the 3D form of the project that shows it
+- **Next.js 16** (App Router, server components, ISR) and **Three.js** for the layered paintings, grass and light
+- **Drawn for this site**: every painting and character is original, and the characters are drawn live in the browser, line by line
+- **Live GitHub meadow**: each flower is a day I pushed code, refreshed from GitHub
+- **Quick read**: everything on one sheet of paper for people in a hurry
 - **Studio** at `/studio`: edit projects, principles, log, skills, recognition and resume from the browser. Publishing updates the live site in about a second, no redeploy.
 
 ## Run it
@@ -28,7 +29,7 @@ Content is one JSON document. The studio writes each published version to Vercel
 
 ### Project screenshots
 
-An image uploaded to a project in the studio shows in the case study and the project page. Projects without one use the bundled screenshots in `public/work/`, listed in `lib/content/covers.ts`.
+An image or video uploaded to a project in the studio shows on its project page. Projects without one use the bundled screenshots in `public/work/`, listed in `lib/content/covers.ts`.
 
 ### Set it up once
 
@@ -60,20 +61,25 @@ Security: scrypt password hashing, constant-time comparisons, a required second 
 | Path | What |
 | --- | --- |
 | `lib/content/` | Content types, bundled defaults, validation and the Blob-backed store |
-| `components/scene/` | Sky shader, particle shapes and the WebGL canvas |
-| `components/site/` | Page sections; `Voyage.tsx` is the pinned project flight |
+| `components/site/` | Page sections, rendered on the server |
+| `components/boat/` | The journey: `engine.js` (scroll, camera, WebGL), `places.js` (layers per scene), `actors.js` and `draw.js` (hand-drawn characters), `loader.js` |
+| `lib/scenes.ts` | Which painted scene each project shape stands in |
+| `public/art/1/` | The paintings, with phone sizes in `s/`. They are cached for a year, so repainted ones go in a new numbered folder |
 | `app/studio/` | Studio page and server actions |
 | `lib/auth.ts` | Password, second step and sessions |
 | `scripts/setup-studio.mjs` | Creates or resets the studio login |
 
 ## Every device
 
-Checked at 320, 390, 768, 1280 and 1920 px wide, and on phones held sideways. Phones show the 3D form above each card with the problem it solves; the full story is one tap away.
+Checked at 320, 390, 768, 1440 and 1920 px wide, and on phones held sideways. On phones the words sit above the painting, and the full story is one tap away.
 
 ## Performance notes
 
-- Three.js loads after first paint; the hero text is server-rendered.
-- Particle count, pixel ratio, cloud detail and frame rate scale down on phones and low-memory devices.
-- Particles move by elapsed time, so they settle at the same speed on slow and fast screens.
-- Blur on flying panels is desktop-only; phones use opacity and depth.
-- `prefers-reduced-motion` turns off smooth scroll, letter animations and particle drift.
+- The words are server-rendered. A drawn loading page holds until the paintings are ready.
+- Phones load smaller paintings, and sharpness adjusts itself to keep the motion smooth.
+- `prefers-reduced-motion` keeps the paintings still.
+- Without WebGL or JavaScript, the same words sit over still paintings.
+
+## Credits
+
+Fonts: [Yuji Mai](https://fonts.google.com/specimen/Yuji+Mai) and [Klee One](https://fonts.google.com/specimen/Klee+One), SIL Open Font License.

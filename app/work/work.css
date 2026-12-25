@@ -1,33 +1,31 @@
-/* Project pages: the same orbit palette, no WebGL, built to load instantly. */
-body:has(.work-page) {
-  background: radial-gradient(120% 70% at 50% 120%, #1d3c7a 0%, #07102a 45%, #02040a 100%) fixed, #02040a;
-  color: var(--light);
-}
-.work-page { --ink: var(--light); --mute: rgba(238, 242, 250, .6); --hair: rgba(238, 242, 250, .14); min-height: 100vh; }
-.wp-top { max-width: 960px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 24px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.wp-home { font-weight: 600; letter-spacing: -0.02em; }
-.crumbs { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
-.crumbs li + li::before { content: "/"; margin-right: 8px; opacity: .5; }
-.crumbs a:hover { color: var(--light); }
-.crumbs [aria-current] { color: var(--light); }
-.wp-main { max-width: 960px; margin: 0 auto; padding: clamp(56px, 10vw, 110px) 24px 80px; }
-.wp-main h1 { font-weight: 500; font-size: clamp(52px, 10vw, 120px); line-height: .92; letter-spacing: -0.055em; margin: 14px 0 22px; }
-.wp-lead { font-size: clamp(18px, 2.2vw, 24px); line-height: 1.45; max-width: 720px; color: rgba(238, 242, 250, .82); }
-.wp-media { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; margin: 48px 0 0; border-radius: 22px; border: 1px solid var(--hair); background: rgba(255, 255, 255, .03); }
-.wp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--hair); }
-.wp-grid h2, .wp-stack h2 { font: 500 12px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); margin: 0 0 10px; }
-.wp-grid p { color: rgba(238, 242, 250, .85); }
-.wp-stack { margin-top: 44px; }
-.wp-stack ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.wp-stack li { font: 12px var(--font-mono); padding: 7px 12px; border-radius: 999px; border: 1px solid var(--hair); }
-.wp-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 40px; }
-.wp-btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 999px; background: var(--light); color: var(--deep); font-weight: 500; }
-.wp-btn + .wp-btn { background: transparent; color: var(--light); border: 1px solid var(--hair); }
-.wp-next { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 16px; margin-top: 90px; padding: 28px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
-.wp-next strong { grid-column: 1; font-weight: 500; font-size: clamp(32px, 6vw, 56px); letter-spacing: -0.04em; line-height: 1; }
-.wp-next .arrow { grid-row: 1 / span 2; grid-column: 2; width: 28px; height: 28px; transition: transform .5s var(--ease); }
-.wp-next:hover .arrow { transform: translateX(6px); }
-img.wp-media { aspect-ratio: 16 / 10; }
-.crumbs a, .wp-home { display: inline-flex; align-items: center; min-height: 44px; }
+/* Project pages: the project's own painting on top, the facts on a sheet of paper. No WebGL, loads at once. */
+.work-page { position: relative; min-height: 100vh; }
+.work-page h1, .work-page h2, .wp-next strong { font-family: var(--font-brush), serif; font-weight: 400; line-height: 1.1; text-wrap: balance; }
+.wp-art { position: absolute; inset: 0 0 auto; height: max(74vh, 520px); background-size: cover; background-position: center 70%; }
+.wp-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0c2338b3, #0c233838 45%, #0c233899); }
+.wp-top, .wp-main { position: relative; max-width: 980px; margin: 0 auto; padding-inline: 24px; }
+.wp-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 16px; padding-top: max(14px, env(safe-area-inset-top)); color: #fffaf0; text-shadow: 0 1px 6px #0c2338; }
+.wp-top a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.wp-top a:hover { text-decoration: underline wavy 1.5px; text-underline-offset: 5px; }
+.crumbs { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .crumbs li { display: inline-flex; align-items: center; }
-@media (max-width: 720px) { .wp-grid { grid-template-columns: 1fr; gap: 22px; } }
+.crumbs li + li::before { content: "/"; margin-right: 8px; opacity: .7; }
+.wp-main { padding-bottom: 90px; }
+.wp-title { display: flex; flex-direction: column; justify-content: flex-end; min-height: max(42vh, 280px); padding-bottom: 44px; color: #fffaf0; text-shadow: 0 2px 5px #0c2338, 0 4px 26px #0c2338; }
+.wp-title h1 { font-size: clamp(50px, 9vw, 112px); line-height: 1.02; }
+.wp-tag { margin-top: 10px; font-size: clamp(18px, 2vw, 23px); color: #ffdb80; }
+.wp-sheet { padding: clamp(28px, 5vw, 64px); background: linear-gradient(#f8f0dec4, #f8f0dec4), var(--paper) url(/art/1/paper.webp) center top/900px; border-radius: 4px 7px 3px 8px; box-shadow: 0 1px 0 #0003, 0 18px 40px #0003; }
+.wp-lead { font-size: clamp(20px, 2.2vw, 26px); line-height: 1.5; }
+.wp-media { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; margin-top: 36px; padding: 10px; background: #fffaf0; box-shadow: 0 1px 0 #0002, 0 9px 18px #0002; rotate: -.5deg; }
+img.wp-media { aspect-ratio: 16 / 10; }
+.wp-grid { display: grid; gap: 28px; margin-top: 40px; }
+.work-page h2 { margin-bottom: 6px; font-size: clamp(24px, 2.4vw, 30px); color: var(--red); }
+.wp-stack { margin-top: 28px; }
+.wp-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.wp-btn { padding: 10px 22px 11px; color: var(--paper); background: var(--ink); border: 2.5px solid var(--ink); border-radius: var(--edge); text-decoration: none; transition: rotate .15s steps(2); }
+.wp-btn + .wp-btn { color: var(--ink); background: none; }
+.wp-btn:hover { rotate: -1.4deg; }
+.wp-next { display: inline-grid; gap: 2px; margin-top: 60px; padding-bottom: 14px; text-decoration: none; background: var(--stroke) left bottom/100% 10px no-repeat; }
+.wp-next span { color: var(--soft); }
+.wp-next strong { font-size: clamp(32px, 5vw, 52px); }
+@media (prefers-reduced-motion: reduce) { .wp-btn { transition: none; } }
