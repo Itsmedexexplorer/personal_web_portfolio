@@ -62,7 +62,7 @@ Security: scrypt password hashing, constant-time comparisons, a required second 
 | --- | --- |
 | `lib/content/` | Content types, bundled defaults, validation and the Blob-backed store |
 | `components/site/` | Page sections, rendered on the server |
-| `components/boat/` | The journey: `engine.js` (scroll, camera, WebGL), `places.js` (layers per scene), `actors.js` and `draw.js` (hand-drawn characters), `loader.js` |
+| `components/boat/` | The journey: `engine.js` (scroll, camera, WebGL), `places.js` (layers per scene), `flat.js` (the same places without WebGL), `actors.js` and `draw.js` (hand-drawn characters), `loader.js` |
 | `lib/scenes.ts` | Which painted scene each project shape stands in |
 | `public/art/1/` | The paintings, with phone sizes in `s/`. They are cached for a year, so repainted ones go in a new numbered folder |
 | `app/studio/` | Studio page and server actions |
@@ -78,7 +78,8 @@ Checked at 320, 390, 768, 1440 and 1920 px wide, and on phones held sideways. On
 - The words are server-rendered. A drawn loading page holds until the paintings are ready.
 - Phones load smaller paintings, and sharpness adjusts itself to keep the motion smooth.
 - `prefers-reduced-motion` keeps the paintings still.
-- Without WebGL or JavaScript, the same words sit over still paintings.
+- Without WebGL, or if a device drops it halfway, `flat.js` keeps painting the same places on a 2D canvas.
+- Without JavaScript, the same words sit over still paintings.
 
 ## Credits
 

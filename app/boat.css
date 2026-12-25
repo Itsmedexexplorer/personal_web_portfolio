@@ -11,7 +11,7 @@ html:not(.js):has(.boat) { overflow: auto; }
   h3 { font-size: clamp(21px, 1.7vw, 27px); }
   ul, ol { list-style: none; }
   main { position: relative; z-index: 1; }
-  #gl { position: fixed; inset: 0; width: 100%; height: 100lvh; max-width: none; z-index: 0; }
+  #gl, #flat { position: fixed; inset: 0; width: 100%; height: 100lvh; max-width: none; z-index: 0; }
   #way { position: fixed; z-index: 4; left: 0; bottom: 0; width: 100%; height: 58px; pointer-events: none; transition: opacity .6s steps(5) .9s; }
   .skip { position: fixed; z-index: 30; top: 8px; left: 8px; padding: 8px 16px; background: var(--paper); translate: 0 -200%; }
   .skip:focus { translate: 0; }

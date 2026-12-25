@@ -7,6 +7,7 @@ import {
 } from "three";
 import { scenes } from "./actors.js";
 import { D, boat, clamp, hs, ink, mix, ripples, ss } from "./draw.js";
+import { flatPainter } from "./flat.js";
 import { startLoader } from "./loader.js";
 import { places } from "./places.js";
 import { bladeFragment, bladeVertex, celFragment, celVertex, paintingFragment, paintingVertex } from "./shaders.js";
@@ -106,8 +107,10 @@ export function mountBoat(root, { days }) {
   })());
 
   /* ---------- the camera stand ---------- */
-  let r = null;
-  try { r = new WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: "high-performance" }); } catch { root.classList.add("nogl"); }
+  // WebGL paints wind, water and light. Without it, or after a crash earlier in this visit, flat.js paints instead.
+  let r = null, flat = null, awake = performance.now();
+  const crashed = (() => { try { return sessionStorage.getItem("boat-flat") === "1"; } catch { return false; } })();
+  try { if (!crashed) r = new WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: "high-performance" }); } catch { /* no WebGL here */ }
   ColorManagement.enabled = false;
   const loader = new TextureLoader(), world = new Scene(), camera = new Camera(), quad = new PlaneGeometry(1, 1);
   const raw = (t) => { t.colorSpace = NoColorSpace; return t; };
@@ -168,13 +171,13 @@ export function mountBoat(root, { days }) {
   const tex = {};
   const want = (f) => (tex[f] ||= (() => {
     const o = { ok: false, use: now, t: null };
-    o.t = raw(loader.load(art(f), () => { if (!signal.aborted) { r.initTexture(o.t); o.ok = true; } }));
+    o.t = raw(loader.load(art(f), () => { if (!signal.aborted) { if (!flat) r.initTexture(o.t); o.ok = true; } }));
     o.t.minFilter = LinearMipmapLinearFilter;
     o.t.wrapT = MirroredRepeatWrapping;
     o.t.anisotropy = 2;
     return o;
   })());
-  const drop = (f) => { tex[f].t.dispose(); delete tex[f]; };
+  const drop = (f) => { if (r) tex[f].t.dispose(); delete tex[f]; };
   const paintingsOf = (s) => s.layers.filter((l) => l.file);
 
   /* two animation tables, so one place can dissolve into the next */
@@ -186,21 +189,30 @@ export function mountBoat(root, { days }) {
     return { c, g: c.getContext("2d"), t, key: null, q: 1 };
   });
 
-  /* if a device drops its graphics, the painting itself stays on screen until it comes back */
-  on(glCanvas, "webglcontextlost", () => {
-    const files = paintingsOf(list[cur]).filter((l) => l.d < 1), front = files.at(-1).file, sky = files[0].file;
-    root.style.background = `url(${art(front)}) center/cover fixed, url(${art(sky)}) center/cover fixed`;
+  /* a device can drop its graphics at any moment; the journey must not stop for that */
+  const goFlat = () => {
+    if (flat) return;
+    flat = flatPainter(glCanvas);
     glCanvas.style.visibility = "hidden";
+    if (vw) flat.size(vw, vh, devicePixelRatio || 1);
+    dirty = true;
+  };
+  on(document, "visibilitychange", () => { awake = performance.now(); });
+  on(glCanvas, "webglcontextlost", () => {
+    // phones take graphics away from sleeping pages and give them back. A loss while someone is
+    // looking means the graphics could not cope, so this visit stays with the lighter painter.
+    if (!document.hidden && performance.now() - awake > 4000) {
+      r = null;
+      try { sessionStorage.setItem("boat-flat", "1"); } catch { /* private window */ }
+    }
+    goFlat();
   });
   on(glCanvas, "webglcontextrestored", () => {
-    Object.keys(tex).forEach(drop);
-    paper.needsUpdate = true;
-    const t0 = performance.now();
-    (function back() {
-      if (signal.aborted) return;
-      if (performance.now() - t0 < 700 || !paintingsOf(list[cur]).every((l) => tex[l.file]?.ok)) return setTimeout(back, 80);
-      setTimeout(() => { glCanvas.style.visibility = ""; root.style.background = ""; }, 250);
-    })();
+    if (!r) return;
+    flat?.canvas.remove();
+    flat = null;
+    paper.needsUpdate = dirty = true;
+    glCanvas.style.visibility = "";
   });
 
   /* ---------- measuring ---------- */
@@ -209,7 +221,7 @@ export function mountBoat(root, { days }) {
   const measure = () => {
     // the canvas is as tall as the largest viewport, so a phone's address bar sliding away changes nothing
     const w = innerWidth, h = glCanvas.clientHeight || innerHeight, dpr = devicePixelRatio || 1;
-    const pr = Math.min(dpr, 2, Math.sqrt((small ? 2.6e6 : 5e6) / (w * h))) * QUALITY[quality];
+    const pr = Math.min(dpr, 2, Math.sqrt((small ? 2.2e6 : 3.2e6) / (w * h))) * QUALITY[quality];
     for (const s of list) {
       const b = s.el.getBoundingClientRect();
       s.top = b.top + scrollY;
@@ -223,6 +235,7 @@ export function mountBoat(root, { days }) {
     M.tall = vw / vh < 0.95;
     r?.setPixelRatio(pr);
     r?.setSize(vw, vh, false);
+    flat?.size(vw, vh, dpr);
     shared.uV.value.set(vw, vh);
     shared.uPr.value = pr;
     for (const c of cels) {
@@ -283,6 +296,11 @@ export function mountBoat(root, { days }) {
     c.t.needsUpdate = true;
   };
 
+  /** paintings not needed for a while leave the graphics memory; the browser still has them */
+  const tidy = (tick) => {
+    if (tick && Object.keys(tex).length > (small ? 14 : 20)) for (const [f, o] of Object.entries(tex)) if (now - o.use > 12) drop(f);
+  };
+
   let calm = -0.75; // which side of the stones scene goes quiet: the words change sides
   const paint = (s, p, t, tick, time) => {
     const atStart = cur === 0 && sy < s.top + vh * 0.3 && !still, boot = clamp((time - born) / 2800 - 0.1);
@@ -293,6 +311,19 @@ export function mountBoat(root, { days }) {
     const before = reveal < 1 && cur > 0 ? list[cur - 1] : null;
     for (const q of [list[cur + 1], list[cur - 1], s]) if (q) for (const l of paintingsOf(q)) want(l.file).use = now;
 
+    if (flat) {
+      const drew = tick || dirty || Math.abs(scrollY - sy) > 0.4 || (reveal < 1 && reveal > 0);
+      if (!drew) return false;
+      const scene = (q) => {
+        const c = cels[list.indexOf(q) % 2], pp = q === s ? p : (sy - q.top) / Math.max(1, q.h - vh);
+        if (tick || c.key !== q.key) { c.key = q.key; drawCel(c, q, still ? 0.72 : pp, t); }
+        return { s: q, t, cel: c.c, dim: q.scene === "stones" ? calm : q.dim, tall: M.tall, view: (d) => view(q, pp, d), image: (f) => want(f).ok && tex[f].t.image };
+      };
+      flat.draw(before && scene(before), scene(s), reveal);
+      dirty = false;
+      tidy(tick);
+      return true;
+    }
     list.forEach((q, qi) => {
       const seenNow = q === s || q === before;
       for (const mesh of q.meshes) {
@@ -314,7 +345,7 @@ export function mountBoat(root, { days }) {
     });
     const drew = tick || dirty || Math.abs(scrollY - sy) > 0.4 || (reveal < 1 && reveal > 0) || Math.abs(M.tx - M.px) + Math.abs(M.ty - M.py) > 0.02;
     if (drew) { r.render(world, camera); dirty = false; }
-    if (tick && Object.keys(tex).length > (small ? 14 : 44)) for (const [f, o] of Object.entries(tex)) if (now - o.use > 12) drop(f);
+    tidy(tick);
     return drew;
   };
 
@@ -326,7 +357,7 @@ export function mountBoat(root, { days }) {
       acc += took;
       if (++count === 26 || acc > 1.6) {
         const avg = acc / count;
-        if (avg > 0.0235 && quality < QUALITY.length - 1) { quality++; floor = Math.max(floor, quality); redo = true; }
+        if (avg > 0.028 && quality < QUALITY.length - 1) { quality++; floor = Math.max(floor, quality); redo = true; }
         else if (avg < 0.0185 && quality > floor) { quality--; redo = true; }
         acc = count = 0;
       }
@@ -391,7 +422,8 @@ export function mountBoat(root, { days }) {
   const frame = (time) => {
     if (signal.aborted) return;
     requestAnimationFrame(frame);
-    if (document.hidden) return;
+    // 60 pictures a second is plenty: faster screens would only make the graphics work twice as hard
+    if (document.hidden || time - last < 11) return;
     if (redo) { redo = false; measure(); }
     const took = (time - last) / 1000, dt = Math.min(0.1, took), before = sy;
     last = time;
@@ -413,7 +445,7 @@ export function mountBoat(root, { days }) {
     list.forEach((s, i) => { if (sy > s.top - vh) cur = i; });
     const s = list[cur], p = (sy - s.top) / Math.max(1, s.h - vh);
     const covered = pages.some((e) => { const b = e.getBoundingClientRect(); return b.top < -40 && b.bottom > vh + 40; });
-    if (r && !covered) pace(paint(s, p, t, tick, time), took);
+    if (!covered) pace(paint(s, p, t, tick, time), took);
     light(s, p);
     if (!tick) return;
     root.classList.toggle("onpage", pages.some((e) => { const b = e.getBoundingClientRect(); return b.top < 20 && b.bottom > 50; }));
@@ -422,6 +454,7 @@ export function mountBoat(root, { days }) {
   };
 
   /* ---------- start: nothing is shown until every painting, font and picture is here ---------- */
+  if (!r) goFlat();
   on(window, "resize", () => { measure(); strokes(); });
   const watch = new ResizeObserver(measure);
   watch.observe($("main"));
@@ -436,7 +469,7 @@ export function mountBoat(root, { days }) {
     () => document.fonts.load(`400 40px ${brush}`),
     () => document.fonts.load(`600 20px ${hand}`),
     // phones keep only the first places in graphics memory; the rest waits in the browser's cache
-    ...files.map((f, i) => () => (r && (!small || i < 9) ? texture(f) : picture(f))),
+    ...files.map((f, i) => () => (!small || i < 9 ? texture(f) : picture(f))),
     ...(map ? [() => picture("map"), () => picture("river")] : []),
   ]).then(() => {
     if (signal.aborted) return;
@@ -460,5 +493,6 @@ export function mountBoat(root, { days }) {
     blades.dispose();
     quad.dispose();
     r?.dispose();
+    flat?.canvas.remove();
   };
 }
